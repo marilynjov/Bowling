@@ -35,6 +35,15 @@ import Testing
         #expect(tiles.map(\.card) == [.average, .fouls])
     }
 
+    @Test func cardsAreTheLayoutsTiles() {
+        #expect(HomeTiles.cards(layout: ["trendChart", "fouls", "fromTheFuture"], profile: .league) == [.fouls])
+        #expect(HomeTiles.cards(layout: [], profile: .league) == StatsPreset.homeTiles(for: .league))
+    }
+
+    @Test func aLayoutWithNoTileCardShowsThePreset() {
+        #expect(HomeTiles.cards(layout: ["trendChart", "leavesTable"], profile: .league) == StatsPreset.homeTiles(for: .league))
+    }
+
     @Test func averageWithAllGamesLine() throws {
         let competition = games([200, 180])
         let all = competition + games([100], .casual)

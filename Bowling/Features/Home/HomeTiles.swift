@@ -21,6 +21,18 @@ enum HomeTiles {
         cards.compactMap { tile($0, scoped, allGames) }
     }
 
+    /// The cards Home shows for a stored layout: its displayed cards that have a tile form,
+    /// or the profile's preset when none has.
+    static func cards(layout: [String], profile: StatsProfile) -> [StatsCardID] {
+        let tiles = StatsPreset.displayedHomeTiles(layout: layout, profile: profile).filter(hasTile)
+        return tiles.isEmpty ? StatsPreset.homeTiles(for: profile).filter(hasTile) : tiles
+    }
+
+    /// Whether the card has a tile form; charts and tables don't.
+    static func hasTile(_ card: StatsCardID) -> Bool {
+        StatTileContent.make(card, StatsCardText.emptyReport) != nil
+    }
+
     private static func tile(_ card: StatsCardID, _ report: StatsReport, _ allGames: StatsReport?) -> HomeTile? {
         guard var content = StatTileContent.make(card, report) else { return nil }
         if card == .average, let allGames {
