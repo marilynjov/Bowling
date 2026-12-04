@@ -46,7 +46,7 @@ final class CustomizeUITests: XCTestCase {
     }
 
     private func waitForHome() {
-        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 15), "Home has no Edit button")
+        XCTAssertTrue(app.buttons["Edit your stats"].waitForExistence(timeout: 15), "Home has no Edit your stats button")
     }
 
     private func openSheet(_ opener: XCUIElement, title: String) {
@@ -165,10 +165,10 @@ final class CustomizeUITests: XCTestCase {
             continueAfterFailure = true
             app.terminate()
             app.launch()
-            guard app.buttons["Edit"].waitForExistence(timeout: 15) else {
+            guard app.buttons["Edit your stats"].waitForExistence(timeout: 15) else {
                 return XCTFail("Teardown: Home did not load; style \(original) not restored")
             }
-            app.buttons["Edit"].tap()
+            app.buttons["Edit your stats"].tap()
             resetIfCustomized()
             app.tabBars.buttons["Stats"].tap()
             guard app.buttons["Customize"].waitForExistence(timeout: 10) else {
@@ -195,7 +195,7 @@ final class CustomizeUITests: XCTestCase {
     }
 
     private func homeFlow() throws {
-        let edit = app.buttons["Edit"]
+        let edit = app.buttons["Edit your stats"]
         clearPreviousRun { edit.tap() }
         XCTAssertTrue(edit.waitForExistence(timeout: 10))
         XCTAssertTrue(isShowing("Average"), "Preset Home lacks Average")
@@ -243,7 +243,7 @@ final class CustomizeUITests: XCTestCase {
         XCTAssertFalse(isShowing("Average"), "Keep my layout brought Average back")
 
         // Reset to preset, confirmed.
-        openSheet(app.buttons["Edit"], title: "Customize Home")
+        openSheet(app.buttons["Edit your stats"], title: "Customize Home")
         resetToPreset()
         waitForHome()
         XCTAssertTrue(isShowing("Average"), "Average is not back after Reset")

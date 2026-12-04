@@ -69,6 +69,7 @@ struct CustomizeSheet: View {
                             }
                         }
                         .accessibilityLabel("Add \(StatsCardText.title(card))")
+                        .accessibilityHint(StatsCardText.description(card))
                     }
                 }
                 .listRowBackground(Color.surface)

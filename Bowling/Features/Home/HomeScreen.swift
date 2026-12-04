@@ -67,6 +67,7 @@ struct HomeScreen: View {
                 Spacer()
                 Button("Edit") { app.customizing = .home }
                     .tint(.accentText)
+                    .accessibilityLabel("Edit your stats")
             }
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(data.tiles) { tile in
