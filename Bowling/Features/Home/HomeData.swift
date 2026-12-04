@@ -81,7 +81,7 @@ struct HomeData: Hashable {
         let scoped = report(StatsFilter(eventTypes: eventTypes, bowlerID: owner.id))
         let allGames = eventTypes == EventType.competition ? report(StatsFilter(bowlerID: owner.id)) : nil
         return HomeTiles.make(
-            cards: StatsPreset.displayedHomeTiles(layout: owner.homeLayout, profile: owner.statsProfile),
+            cards: HomeTiles.cards(layout: owner.homeLayout, profile: owner.statsProfile),
             scoped: scoped, allGames: allGames
         )
     }

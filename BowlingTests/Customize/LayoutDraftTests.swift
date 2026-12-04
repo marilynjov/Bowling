@@ -83,12 +83,63 @@ import Testing
         #expect(!draft.canSave)
     }
 
-    @Test func homeDraftDropsANonTileCard() throws {
+    @Test func homeDraftHidesANonTileCardAndSaveKeepsIt() throws {
         let (_, owner) = try makeOwner()
         var record = owner
         record.homeLayout = ["average", "trendChart", "fromTheFuture"]
-        let draft = LayoutDraft(destination: .home, owner: record)
+        var draft = LayoutDraft(destination: .home, owner: record)
         #expect(draft.cards == [.average])
-        #expect(StatsPreset.layoutToSave(draft.cards, replacing: record.homeLayout).contains("fromTheFuture"))
+        #expect(draft.cardsToSave == [.average, .trendChart])
+        #expect(StatsPreset.layoutToSave(draft.cardsToSave, replacing: record.homeLayout)
+            == ["average", "trendChart", "fromTheFuture"])
+        draft.add(.fouls)
+        #expect(draft.cardsToSave == [.average, .trendChart, .fouls])
+        draft.remove(atOffsets: [0])
+        #expect(draft.cardsToSave == [.trendChart, .fouls])
+    }
+
+    @Test func homeSaveKeepsANonTileCardInTheStore() throws {
+        let (store, _) = try makeOwner()
+        try store.bowlers.setHomeLayout([.average, .trendChart, .highGame])
+        var draft = LayoutDraft(destination: .home, owner: try #require(store.bowlers.owner()))
+        #expect(draft.cards == [.average, .highGame])
+        draft.add(.fouls)
+        try store.bowlers.setHomeLayout(draft.cardsToSave)
+        #expect(try #require(store.bowlers.owner()).homeLayout == ["average", "trendChart", "highGame", "fouls"])
+    }
+
+    @Test func homeLayoutOfOnlyNonTileCardsOpensOnThePreset() throws {
+        let (_, owner) = try makeOwner()
+        var record = owner
+        record.homeLayout = ["trendChart"]
+        let draft = LayoutDraft(destination: .home, owner: record)
+        #expect(draft.cards == StatsPreset.homeTiles(for: .league))
+        #expect(draft.canSave)
+        #expect(!draft.isCustomized)
+        #expect(draft.cardsToSave == [.trendChart] + StatsPreset.homeTiles(for: .league))
+    }
+
+    @Test func statsDraftSavesWhatItShows() throws {
+        let (store, _) = try makeOwner()
+        try store.bowlers.setStatsLayout([.fouls, .trendChart])
+        let draft = LayoutDraft(destination: .stats, owner: try #require(store.bowlers.owner()))
+        #expect(draft.cardsToSave == draft.cards)
+    }
+
+    @Test func customizedOnlyWithACardTheDestinationShows() {
+        #expect(!LayoutDraft.isCustomized([], for: .stats))
+        #expect(!LayoutDraft.isCustomized(["fromTheFuture"], for: .stats))
+        #expect(LayoutDraft.isCustomized(["fromTheFuture", "trendChart"], for: .stats))
+        #expect(!LayoutDraft.isCustomized(["fromTheFuture", "trendChart"], for: .home))
+        #expect(LayoutDraft.isCustomized(["trendChart", "fouls"], for: .home))
+    }
+
+    @Test func aLayoutOfUnknownIDsIsNotCustomized() throws {
+        let (_, owner) = try makeOwner()
+        var record = owner
+        record.statsLayout = ["fromTheFuture"]
+        record.homeLayout = ["fromTheFuture"]
+        #expect(!LayoutDraft(destination: .stats, owner: record).isCustomized)
+        #expect(!LayoutDraft(destination: .home, owner: record).isCustomized)
     }
 }

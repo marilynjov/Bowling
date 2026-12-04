@@ -124,7 +124,7 @@ struct CustomizeSheet: View {
     }
 
     private func save() {
-        guard let cards = draft?.cards else { return }
+        guard let cards = draft?.cardsToSave else { return }
         do {
             try app.write {
                 switch destination {

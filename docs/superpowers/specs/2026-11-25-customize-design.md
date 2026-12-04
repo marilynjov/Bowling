@@ -56,15 +56,20 @@ reset to preset.
   - "Reset to preset" at the bottom, with a confirmation; it writes the reset and closes.
 - **Catalog:** Stats offers every available `StatsCardID`. Home offers only cards with a
   tile form (`StatTileContent.make` non-nil): not `trendChart`, `leavesTable`,
-  `leftMostMadeLeast`, `byFrameStrike`, `byFrameAverage`, `whatIfSinglePins`.
+  `leftMostMadeLeast`, `byFrameStrike`, `byFrameAverage`, `whatIfSinglePins`. Such a card
+  already in a stored Home layout (say, synced from a newer version) stays hidden in the
+  sheet and Save keeps it where it was. A Home layout with no tile card shows, and opens
+  on, the preset tiles.
 - **Save** calls `setStatsLayout` / `setHomeLayout` through `app.write`. A layout can't be
   saved empty (Save disabled with a hint).
 - **Descriptions:** a new app-side `title` and `description` per card ID, in the String
   Catalog.
 - **Style change:** when Settings changes the bowling style and either layout is
-  customized (non-empty), a confirmation offers "Use the new preset" (`resetLayouts`) or
-  "Keep my layout".
-- **Accessibility:** reorder has VoiceOver actions (move up / down); the sheet works at AX5.
+  customized (holds a card that screen can show), a confirmation offers "Use the new
+  preset" (`resetLayouts`) or "Keep my layout". The same test enables Reset to preset.
+- **Accessibility:** reorder has VoiceOver actions (move up / down); each Add button reads
+  the card's description as its hint; Home's Edit reads "Edit your stats"; the sheet works
+  at AX5.
 
 ## Left to the builder
 

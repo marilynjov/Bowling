@@ -20,20 +20,49 @@ struct LayoutDraft: Hashable {
 
     let destination: LayoutDestination
     private(set) var cards: [StatsCardID]
-    /// Whether the owner's stored layout for this destination was non-empty at init.
+    /// Whether the owner's stored layout for this destination holds a card it can show.
     let isCustomized: Bool
+    /// The known cards of the stored layout, in order, including Home's cards with no tile
+    /// form. The draft never shows those; Save puts them back where they were.
+    private let stored: [StatsCardID]
 
     init(destination: LayoutDestination, owner: BowlerRecord) {
         self.destination = destination
         switch destination {
         case .stats:
-            cards = StatsPreset.displayedStatsCards(layout: owner.statsLayout, profile: owner.statsProfile)
-            isCustomized = !owner.statsLayout.isEmpty
+            stored = StatsPreset.displayedStatsCards(layout: owner.statsLayout, profile: owner.statsProfile)
+            cards = stored
+            isCustomized = Self.isCustomized(owner.statsLayout, for: .stats)
         case .home:
-            cards = StatsPreset.displayedHomeTiles(layout: owner.homeLayout, profile: owner.statsProfile)
-                .filter { Self.offers($0, for: .home) }
-            isCustomized = !owner.homeLayout.isEmpty
+            stored = StatsPreset.displayedHomeTiles(layout: owner.homeLayout, profile: owner.statsProfile)
+            cards = HomeTiles.cards(layout: owner.homeLayout, profile: owner.statsProfile)
+            isCustomized = Self.isCustomized(owner.homeLayout, for: .home)
         }
+    }
+
+    /// What Save hands the repository: `cards`, with each stored card the destination can't
+    /// show kept right after the shown card it followed (or the nearest earlier one still
+    /// there, or first), the way `StatsPreset.layoutToSave` keeps unknown IDs.
+    var cardsToSave: [StatsCardID] {
+        var leading: [StatsCardID] = []
+        var following: [StatsCardID: [StatsCardID]] = [:]
+        var anchor: StatsCardID?
+        for card in stored {
+            if Self.offers(card, for: destination) {
+                if cards.contains(card) { anchor = card }
+            } else if let anchor {
+                following[anchor, default: []].append(card)
+            } else {
+                leading.append(card)
+            }
+        }
+        return leading + cards.flatMap { [$0] + following[$0, default: []] }
+    }
+
+    /// A stored layout counts as customized when it holds a card the destination can show;
+    /// one of only unknown IDs, or (on Home) cards with no tile form, shows the preset.
+    static func isCustomized(_ layout: [String], for destination: LayoutDestination) -> Bool {
+        layout.contains { StatsCardID(rawValue: $0).map { offers($0, for: destination) } ?? false }
     }
 
     /// Cards the destination can show and the draft does not hold, by group in catalog
@@ -69,7 +98,7 @@ struct LayoutDraft: Hashable {
         guard card.isAvailable else { return false }
         return switch destination {
         case .stats: true
-        case .home: StatTileContent.make(card, StatsCardText.emptyReport) != nil
+        case .home: HomeTiles.hasTile(card)
         }
     }
 }
