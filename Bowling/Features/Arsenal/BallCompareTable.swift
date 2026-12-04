@@ -51,6 +51,31 @@ struct BallCompareTable: Hashable {
         func tapping(_ key: SortKey) -> Sort {
             key == self.key ? Sort(key: key, ascending: !ascending) : Sort(key: key, ascending: key == .name)
         }
+
+        /// This sort while its column shows. Once it's hidden, the default sort, or high
+        /// to low on the first of `columns` with Average hidden too, or the name with none.
+        func showing(_ columns: [Column]) -> Sort {
+            guard case .column(let column) = key, !columns.contains(column) else { return self }
+            let start = Sort()
+            if case .column(let average) = start.key, columns.contains(average) { return start }
+            return columns.first.map { Sort(key: .column($0), ascending: false) } ?? Sort(key: .name, ascending: true)
+        }
+    }
+
+    /// What a compact width starts with; a regular width starts with every column.
+    static func defaultColumns(regularWidth: Bool) -> Set<Column> {
+        regularWidth ? Set(Column.allCases) : [.average, .strikes, .spares]
+    }
+
+    /// How many figure columns fit in `width`, each taking `columnWidth` plus `spacing`,
+    /// while the ball name keeps `nameWidth`.
+    static func columnsThatFit(in width: Double, columnWidth: Double, spacing: Double, nameWidth: Double) -> Int {
+        max(0, Int(((width - nameWidth) / (columnWidth + spacing)).rounded(.down)))
+    }
+
+    /// The `picked` columns in table order, the first `limit` of them.
+    static func shown(_ picked: Set<Column>, limit: Int) -> [Column] {
+        Array(Column.allCases.filter(picked.contains).prefix(max(0, limit)))
     }
 
     var rows: [Row]
@@ -93,7 +118,7 @@ struct BallCompareTable: Hashable {
                 .spares: Self.cell(row.spares, locale),
             ]
             return Row(id: row.ballID, name: name, cells: cells,
-                       accessibilityLabel: Self.accessibilityLabel(name: name, cells: cells))
+                       accessibilityLabel: Self.accessibilityLabel(name: name, games: row.gamesBowled, cells: cells))
         }
         self.chips = chips
     }
@@ -122,12 +147,12 @@ struct BallCompareTable: Hashable {
     }
 
     /// "Phaze II, 12 games, average 196.5 over 10, strike % 54% over 120, ...". A blank
-    /// figure reads "none".
-    private static func accessibilityLabel(name: String, cells: [Column: Cell]) -> String {
+    /// figure reads "none"; the games read "1 game", "No games yet".
+    private static func accessibilityLabel(name: String, games: Int, cells: [Column: Cell]) -> String {
         let figures = Column.allCases.compactMap { column -> String? in
             guard let cell = cells[column] else { return nil }
             guard column != .games else {
-                return String(localized: "\(cell.value) games")
+                return StatFormat.sample(games, .games)
             }
             guard cell.sortValue != nil, let sample = cell.sample else {
                 return String(localized: "\(column.title) none")

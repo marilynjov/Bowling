@@ -93,6 +93,57 @@ import Testing
         #expect(try #require(table.rows.last?.accessibilityLabel).contains("Strike % none"))
     }
 
+    @Test func accessibilityLabelCountsOneGameAndNone() {
+        let few = BallCompareTable([
+            row(phaze, games: 1, average: Mean(total: 200, count: 1), strikes: Rate(hits: 5, attempts: 10),
+                firstBall: Mean(total: 90, count: 10), spares: Rate(hits: 2, attempts: 4)),
+            row(hyRoad, games: 0, average: Mean(total: 0, count: 0), strikes: Rate(hits: 0, attempts: 0),
+                firstBall: Mean(total: 0, count: 0), spares: Rate(hits: 0, attempts: 0)),
+        ], names: [phaze: "Phaze II", hyRoad: "Hy-Road"], locale: us)
+        #expect(few.rows[0].accessibilityLabel.hasPrefix("Phaze II, 1 game, Average 200"))
+        #expect(few.rows[1].accessibilityLabel.hasPrefix("Hy-Road, No games yet, Average none"))
+    }
+
+    @Test func compactWidthStartsWithThreeColumns() {
+        #expect(BallCompareTable.defaultColumns(regularWidth: false) == [.average, .strikes, .spares])
+        #expect(BallCompareTable.defaultColumns(regularWidth: true) == Set(BallCompareTable.Column.allCases))
+    }
+
+    /// An iPhone SE's grid row: 375 wide, less the screen's and the card's padding, the
+    /// chevron and its spacing, leaves 295 for the name and the columns.
+    @Test func columnsFitBesideAReadableNameOnAnIPhoneSE() {
+        let row = 375.0 - 2 * 16 - 2 * 14 - 12 - 8
+        // The subheadline sizes from xSmall to xxxLarge, against Large's 15.
+        for points in [12.0, 13, 14, 15, 17, 19, 21] {
+            let scale = points / 15
+            let column = 58 * scale, name = 90 * scale
+            let fit = BallCompareTable.columnsThatFit(in: row, columnWidth: column, spacing: 8, nameWidth: name)
+            #expect(row - Double(fit) * (column + 8) >= name, "\(points)pt")
+            #expect(row - Double(fit + 1) * (column + 8) < name, "\(points)pt fits one more")
+        }
+        #expect(BallCompareTable.columnsThatFit(in: row, columnWidth: 58, spacing: 8, nameWidth: 90) == 3)
+        // Columns 40% wider leave one, so Compare shows cards.
+        #expect(BallCompareTable.columnsThatFit(in: row, columnWidth: 58 * 1.4, spacing: 8, nameWidth: 90 * 1.4) == 1)
+        #expect(BallCompareTable.columnsThatFit(in: 50, columnWidth: 58, spacing: 8, nameWidth: 90) == 0)
+    }
+
+    @Test func shownKeepsTableOrderUpToTheLimit() {
+        let all = Set(BallCompareTable.Column.allCases)
+        #expect(BallCompareTable.shown(all, limit: 3) == [.games, .average, .strikes])
+        #expect(BallCompareTable.shown([.spares, .games], limit: 5) == [.games, .spares])
+        #expect(BallCompareTable.shown(all, limit: 0) == [])
+    }
+
+    @Test func hidingTheSortedColumnFallsBackToOneThatShows() {
+        let games = BallCompareTable.Sort(key: .column(.games), ascending: true)
+        #expect(games.showing([.games, .average]) == games)
+        #expect(games.showing([.average, .spares]) == BallCompareTable.Sort())
+        #expect(BallCompareTable.Sort().showing([.strikes, .spares]) == .init(key: .column(.strikes), ascending: false))
+        #expect(games.showing([]) == .init(key: .name, ascending: true))
+        let byName = BallCompareTable.Sort(key: .name, ascending: false)
+        #expect(byName.showing([]) == byName)
+    }
+
     @Test func loadComparesActiveBallsOnTheOwnersGames() throws {
         let store = try BowlingStore(inMemory: true)
         let owner = try store.bowlers.createOwner(name: "Sam", handedness: .right, statsProfile: .league)
