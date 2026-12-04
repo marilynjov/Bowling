@@ -4,11 +4,24 @@ import XCTest
 /// preset brings the preset back. Runs against the on-disk store (`-persistentStore`), so it
 /// resets first. It ends with the bowling style it found and both layouts on their preset; a
 /// layout customized before the run is not preserved.
+///
+/// Because it writes to the simulator's real store, it skips unless opted in. xcodebuild
+/// passes `TEST_RUNNER_`-prefixed variables to the test runner without the prefix:
+///
+///     TEST_RUNNER_BOWLING_PERSISTENT_UI_TESTS=1 xcodebuild test -scheme Bowling \
+///       -destination 'id=<dedicated simulator>' -only-testing:BowlingUITests/CustomizeUITests
 @MainActor
 final class CustomizeUITests: XCTestCase {
     private let app = XCUIApplication()
 
     override func setUpWithError() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["BOWLING_PERSISTENT_UI_TESTS"] == "1",
+            """
+            Writes to the simulator's real app store. Opt in on a dedicated simulator (never one \
+            with your own data): TEST_RUNNER_BOWLING_PERSISTENT_UI_TESTS=1 xcodebuild test ...
+            """
+        )
         continueAfterFailure = false
         app.launchArguments = ["-uiTesting", "-persistentStore"]
     }
